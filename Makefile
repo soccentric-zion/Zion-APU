@@ -1,6 +1,6 @@
 # Zion-APU - developer entry points. Docker is the reproducible path; the host targets need
 # cmake, a C++17 compiler, flatc + flatbuffers headers (or network access for FetchContent) and GoogleTest.
-.DEFAULT_GOAL := help
+.DEFAULT_GOAL := all
 JOBS ?= $(shell nproc)
 BUILD ?= build
 RPU_SIM ?= ../Zion-RPU/build/app/host/zion-rpu-sim
@@ -82,3 +82,6 @@ docker-aarch64: docker-image ## aarch64 cross build inside the container
 
 docker-shell: docker-image ## shell in the dev container
 	$(COMPOSE) run --rm host bash
+
+# Default target: Docker build
+all: docker-build
