@@ -68,17 +68,17 @@ clean: ## remove build directories
 docker-image: ## build the dev container
 	$(COMPOSE) build
 
-docker-build: ## build inside the container (default reproducible path)
+docker-build: docker-image ## build inside the container (default reproducible path)
 	$(COMPOSE) run --rm host make build
 
-docker-test: ## sanitizer test run inside the container
+docker-test: docker-image ## sanitizer test run inside the container
 	$(COMPOSE) run --rm host make sanitize
 
-docker-lint: ## static checks inside the container
+docker-lint: docker-image ## static checks inside the container
 	$(COMPOSE) run --rm host make lint
 
-docker-aarch64: ## aarch64 cross build inside the container
+docker-aarch64: docker-image ## aarch64 cross build inside the container
 	$(COMPOSE) run --rm host make aarch64
 
-docker-shell: ## shell in the dev container
+docker-shell: docker-image ## shell in the dev container
 	$(COMPOSE) run --rm host bash
