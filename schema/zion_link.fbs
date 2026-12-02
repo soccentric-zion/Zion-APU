@@ -1,0 +1,173 @@
+// zion_link.fbs - APU <-> RPU wire protocol ("zion-link") for Zion (AMD Zynq UltraScale+ / KV260)
+//
+// Transport : one OpenAMP RPMsg endpoint named "zion-link". RPMsg preserves
+//             message boundaries, so exactly one Envelope is carried per RPMsg
+//             payload (max 496 bytes with the default 512-byte vring buffers).
+// Encoding  : FlatBuffers, root type Envelope, file identifier "ZLNK".
+// Versioning: PROTO_VERSION is bumped on any breaking change. Additive changes
+//             (new table fields at the END, new union members at the END) keep the
+//             version. Receivers must ignore unknown union members.
+//
+// This file is the single wire contract. Zion-APU and Zion-RPU each carry an
+// identical copy; CI fails if the two copies diverge (scripts/check-schema-sync.sh).
+// Never reorder or remove fields - deprecate them.
+
+namespace zion.link;
+
+file_identifier "ZLNK";
+file_extension "zlnk";
+
+enum Role : ubyte { Unknown = 0, Apu = 1, Rpu = 2 }
+
+/// Link health as seen by the sender about the *peer*.
+enum LinkState : ubyte {
+  Down = 0,       // no endpoint / not started
+  Handshake = 1,  // endpoint up, Hello not yet acknowledged
+  Up = 2,         // heartbeats arriving on schedule
+  Degraded = 3,   // some heartbeats missed, below the loss threshold
+  Lost = 4        // miss threshold exceeded; peer presumed dead
+}
+
+enum Severity : ubyte { Debug = 0, Info = 1, Warn = 2, Error = 3, Fatal = 4 }
+
+/// Result codes carried in Ack.
+enum Result : ubyte {
+  Ok = 0,
+  Unsupported = 1,   // message type not understood
+  BadArgument = 2,   // field out of range
+  Busy = 3,
+  NotPermitted = 4,  // e.g. SetOutput on a pin outside the writable mask
+  Internal = 5
+}
+
+struct Version {
+  major : ubyte;
+  minor : ubyte;
+  patch : ubyte;
+  reserved : ubyte;
+}
+
+// ---- session -------------------------------------------------------------
+
+/// First message each side sends once the RPMsg endpoint is bound. The peer may not be listening
+/// yet, so it is re-sent every heartbeat period until a HelloAck arrives.
+table Hello {
+  role : Role;
+  proto_version : ushort;
+  fw_version : Version;
+  build : string;          // short git hash / build id
+  capabilities : uint;     // bit flags, see Capability below
+  boot_id : uint;          // changes on every (re)boot of the sender; detects peer restarts
+}
+
+/// Capability bits for Hello.capabilities (documented here, carried as uint).
+///   bit0 IO_SAMPLING   bit1 SET_OUTPUT   bit2 CONFIG   bit3 STATUS   bit4 LOG_FORWARD
+
+table HelloAck {
+  role : Role;
+  proto_version : ushort;
+  accepted : bool;         // false => incompatible proto_version, sender should stop
+  boot_id : uint;
+}
+
+table Goodbye {
+  reason : string;
+}
+
+// ---- liveness ------------------------------------------------------------
+
+table Heartbeat {
+  seq : uint;              // monotonically increasing per sender, wraps at 2^32
+  uptime_ms : ulong;
+  peer_state : LinkState;  // sender's view of the peer
+  peer_last_seq : uint;    // last Heartbeat.seq the sender received from the peer
+  load_pct : ubyte;        // coarse CPU load 0..100
+}
+
+// ---- real-time I/O (RPU -> APU) --------------------------------------------
+
+/// Pin levels sampled by the RPU I/O task. Bit n = pin n.
+table IoSample {
+  ts_us : ulong;           // RPU monotonic microseconds at the sample instant
+  inputs : uint;
+  outputs : uint;          // currently driven output levels
+  edges : uint;            // bit n set => pin n changed since previous report
+  sample_seq : uint;
+}
+
+// ---- control (APU -> RPU) --------------------------------------------------
+
+table SetOutput {
+  mask : uint;             // which output pins to modify
+  value : uint;            // new levels for pins selected by mask
+}
+
+table SetConfig {
+  heartbeat_period_ms : ushort;   // 0 = unchanged
+  miss_threshold : ubyte;         // 0 = unchanged
+  io_period_us : uint;            // 0 = unchanged; the RPU rejects (Ack BadArgument) values outside its range
+                                  // (100..100000 us; the FreeRTOS R5 build supports 1000..100000 us)
+  io_report_period_ms : ushort;   // 0 = unchanged; max rate at which IoSample is sent
+}
+
+table GetStatus { }
+
+table TaskInfo {
+  name : string;
+  stack_hwm_words : uint;  // minimum free stack ever observed
+  runtime_pct : ubyte;
+}
+
+table Status {
+  role : Role;
+  uptime_ms : ulong;
+  state : LinkState;
+  heartbeats_tx : uint;
+  heartbeats_rx : uint;
+  heartbeats_missed : uint;
+  io_period_us : uint;
+  io_jitter_max_us : uint;       // worst observed |actual - nominal| period
+  io_overruns : uint;
+  free_heap : uint;
+  faults : uint;
+  tasks : [TaskInfo];
+  heartbeat_period_ms : ushort;
+  miss_threshold : ubyte;
+  io_report_period_ms : ushort;
+}
+
+// ---- generic -------------------------------------------------------------
+
+table Ack {
+  ref_id : uint;           // Envelope.msg_id being acknowledged
+  result : Result;
+  detail : string;
+}
+
+table Log {
+  severity : Severity;
+  text : string;
+}
+
+union Payload {
+  Hello,
+  HelloAck,
+  Goodbye,
+  Heartbeat,
+  IoSample,
+  SetOutput,
+  SetConfig,
+  GetStatus,
+  Status,
+  Ack,
+  Log
+}
+
+table Envelope {
+  msg_id : uint;           // unique per sender; echoed in Ack.ref_id. A Status sent in reply to
+                           // GetStatus reuses the request's msg_id (there is no separate ref field)
+  ts_ms : ulong;           // sender uptime when built
+  payload : Payload;
+}
+
+root_type Envelope;

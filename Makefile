@@ -1,0 +1,84 @@
+# Zion-APU - developer entry points. Docker is the reproducible path; the host targets need
+# cmake, a C++17 compiler, flatc + flatbuffers headers (or network access for FetchContent) and GoogleTest.
+.DEFAULT_GOAL := help
+JOBS ?= $(shell nproc)
+BUILD ?= build
+RPU_SIM ?= ../Zion-RPU/build/app/host/zion-rpu-sim
+COMPOSE := docker compose -f docker/compose.yaml
+CMAKE_FLAGS ?=
+
+.PHONY: help build test e2e sanitize coverage lint format format-check cppcheck tidy schema-sync \
+        aarch64 package clean docker-image docker-build docker-test docker-lint docker-aarch64 docker-shell
+
+help: ## show this help
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
+
+build: ## configure and build zion-apud / zion-apuctl (host)
+	cmake -S . -B $(BUILD) -DZION_APU_BUILD_TESTS=ON $(CMAKE_FLAGS)
+	cmake --build $(BUILD) -j$(JOBS)
+
+test: build ## unit + integration tests (RPU_SIM=<zion-rpu-sim> also runs the end-to-end test)
+	cmake -S . -B $(BUILD) -DZION_APU_RPU_SIM=$(abspath $(RPU_SIM)) >/dev/null
+	ctest --test-dir $(BUILD) --output-on-failure -j$(JOBS)
+
+e2e: build ## end-to-end test against the RPU simulator (build Zion-RPU first: make -C ../Zion-RPU build)
+	cmake -S . -B $(BUILD) -DZION_APU_RPU_SIM=$(abspath $(RPU_SIM)) >/dev/null
+	ctest --test-dir $(BUILD) -R e2e_sim --output-on-failure
+
+sanitize: ## tests under AddressSanitizer + UBSan
+	cmake -S . -B build-asan -DZION_APU_SANITIZE=ON -DZION_APU_BUILD_TESTS=ON $(CMAKE_FLAGS)
+	cmake --build build-asan -j$(JOBS)
+	ctest --test-dir build-asan --output-on-failure -j$(JOBS)
+
+coverage: ## gcov coverage with an enforced line threshold (80 %)
+	cmake -S . -B build-cov -DZION_APU_COVERAGE=ON -DZION_APU_BUILD_TESTS=ON $(CMAKE_FLAGS)
+	cmake --build build-cov -j$(JOBS)
+	ctest --test-dir build-cov -j$(JOBS)
+	gcovr -r . --object-directory build-cov --filter 'lib/src/' --exclude-throw-branches \
+	      --html-details build-cov/coverage.html --print-summary --fail-under-line 80
+
+lint: format-check cppcheck tidy ## all static checks
+
+format: ## apply clang-format
+	find lib app test -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 clang-format -i
+
+format-check: ## fail if clang-format would change anything
+	find lib app test -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 clang-format --dry-run -Werror
+
+cppcheck: ## cppcheck on library and apps
+	cppcheck --enable=warning,style,performance,portability --std=c++17 --inline-suppr \
+	  --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=useStlAlgorithm \
+	  --suppress=constParameterCallback --error-exitcode=1 -q -I lib/include lib/src app
+
+tidy: build ## clang-tidy using the build's compile_commands.json
+	run-clang-tidy -quiet -p $(BUILD) 'lib/src/.*\.cpp' 'app/.*\.cpp'
+
+schema-sync: ## verify schema/zion_link.fbs matches Zion-RPU's copy
+	./scripts/check-schema-sync.sh ../Zion-RPU/schema/zion_link.fbs
+
+aarch64: ## cross-build for the Cortex-A53 (needs aarch64-linux-gnu-g++, see scripts/build-aarch64.sh)
+	./scripts/build-aarch64.sh
+
+package: build ## .deb package of the host build (cpack)
+	cd $(BUILD) && cpack -G DEB
+
+clean: ## remove build directories
+	rm -rf build build-asan build-cov build-aarch64
+
+docker-image: ## build the dev container
+	$(COMPOSE) build
+
+docker-build: ## build inside the container (default reproducible path)
+	$(COMPOSE) run --rm host make build
+
+docker-test: ## sanitizer test run inside the container
+	$(COMPOSE) run --rm host make sanitize
+
+docker-lint: ## static checks inside the container
+	$(COMPOSE) run --rm host make lint
+
+docker-aarch64: ## aarch64 cross build inside the container
+	$(COMPOSE) run --rm host make aarch64
+
+docker-shell: ## shell in the dev container
+	$(COMPOSE) run --rm host bash

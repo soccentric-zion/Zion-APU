@@ -1,0 +1,44 @@
+[Unit]
+Description=Zion APU <-> RPU link daemon (RPMsg + FlatBuffers heartbeat)
+Documentation=https://github.com/soccentric-zion/Zion-APU
+Wants=zion-rpu-loader.service
+After=zion-rpu-loader.service
+ConditionPathExists=/etc/zion/zion-apud.conf
+ConditionPathExists=/sys/class/remoteproc
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/zion-apud --config /etc/zion/zion-apud.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+WatchdogSec=30
+NotifyAccess=main
+RuntimeDirectory=zion-apud
+RuntimeDirectoryMode=0750
+TimeoutStopSec=10
+
+# Hardening: the daemon needs only the rpmsg device nodes, remoteproc sysfs and its own socket.
+# (ProtectSystem=strict leaves /sys writable, which remoteproc state/firmware writes need.)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=no
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+DevicePolicy=closed
+DeviceAllow=char-rpmsg rw
+DeviceAllow=/dev/rpmsg_ctrl0 rw
+DeviceAllow=/dev/rpmsg0 rw
+
+[Install]
+WantedBy=multi-user.target

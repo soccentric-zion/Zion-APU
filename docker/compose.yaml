@@ -1,0 +1,11 @@
+services:
+  host:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: zion-apu-dev
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    environment:
+      - CMAKE_FLAGS=-DZION_APU_FETCH_DEPS=OFF
