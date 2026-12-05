@@ -85,3 +85,26 @@ docker-shell: docker-image ## shell in the dev container
 
 # Default target: Docker build
 all: docker-build
+
+# Host prerequisites. Never uses sudo: Docker must already be installed and
+# the current user must be in the docker group. Everything else (buildx,
+# emulation, toolchains) is fetched through Docker into $$HOME.
+.PHONY: setup docker-install
+setup: docker-install ## Prepare host: Docker access, buildx, emulation (no sudo)
+	@docker buildx version >/dev/null 2>&1 || { \
+		echo "Installing docker buildx plugin into $$HOME/.docker/cli-plugins..."; \
+		mkdir -p "$$HOME/.docker/cli-plugins" && \
+		c=$$(docker create docker/buildx-bin /buildx) && \
+		docker cp "$$c:/buildx" "$$HOME/.docker/cli-plugins/docker-buildx" && \
+		docker rm "$$c" >/dev/null; }
+	@docker compose version >/dev/null 2>&1 || { \
+		echo "Installing docker compose plugin into $$HOME/.docker/cli-plugins..."; \
+		mkdir -p "$$HOME/.docker/cli-plugins" && \
+		c=$$(docker create docker/compose-bin /docker-compose) && \
+		docker cp "$$c:/docker-compose" "$$HOME/.docker/cli-plugins/docker-compose" && \
+		docker rm "$$c" >/dev/null; }
+	@echo "Host is ready."
+
+docker-install: ## Verify Docker is installed and usable without sudo
+	@command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is not installed. Ask an admin to install it and add $$(id -un) to the docker group."; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "ERROR: cannot reach the Docker daemon as $$(id -un). Add this user to the docker group."; exit 1; }
