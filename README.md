@@ -12,7 +12,7 @@ Linux-side half of the Zion APU <-> RPU link for the AMD Zynq UltraScale+ (Kria 
   heartbeat, status, set-output, set-config            heartbeat, real-time I/O, status
 ```
 
-MIT licensed. Part of the [Zion](https://github.com/soccentric-zion) platform.
+AGPL-3.0 licensed. Part of the [Zion](https://github.com/soccentric-zion) platform.
 
 ## What it does
 
@@ -120,3 +120,12 @@ doc/        architecture, protocol, KV260 bring-up
 
 See the organisation's [contributing guide](https://github.com/soccentric-zion/.github/blob/main/CONTRIBUTING.md).
 Any change to `schema/zion_link.fbs` must land in both Zion-APU and Zion-RPU together.
+
+## License
+
+Dual licensed.
+
+- **AGPL-3.0-only:** free for personal use, education, research and prototyping. You can also ship it if you publish your source as the [AGPL](LICENSE) requires.
+- **Production license:** for products that keep their source closed, contact info@soccentric.com.
+
+Third-party code in this repository keeps its own license.

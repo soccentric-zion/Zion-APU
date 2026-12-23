@@ -1,5 +1,5 @@
 # Zion-APU - Linux (Cortex-A53) daemon for the Zion APU <-> RPU link.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 cmake_minimum_required(VERSION 3.16)
 
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" ZION_APU_VERSION_STRING LIMIT_COUNT 1)
