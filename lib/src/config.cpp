@@ -2,7 +2,7 @@
  * @file config.cpp
  * @brief INI parser and validation.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/config.hpp"
 

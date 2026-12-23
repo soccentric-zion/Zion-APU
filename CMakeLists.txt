@@ -45,10 +45,10 @@ endif()
 
 # ---- packaging (cpack -G DEB) ---------------------------------------------------------------
 set(CPACK_PACKAGE_NAME "zion-apu")
-set(CPACK_PACKAGE_VENDOR "Soccentric LLC")
+set(CPACK_PACKAGE_VENDOR "SOCCENTRIC LLC")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Zion APU <-> RPU link daemon (RPMsg + FlatBuffers heartbeat)")
-set(CPACK_PACKAGE_CONTACT "Soccentric LLC")
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Soccentric LLC")
+set(CPACK_PACKAGE_CONTACT "SOCCENTRIC LLC")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "SOCCENTRIC LLC")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/soccentric-zion/Zion-APU")
 set(CPACK_DEBIAN_PACKAGE_SECTION "misc")
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)

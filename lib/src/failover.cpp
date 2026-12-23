@@ -2,7 +2,7 @@
  * @file failover.cpp
  * @brief Firmware failover state machine.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/failover.hpp"
 

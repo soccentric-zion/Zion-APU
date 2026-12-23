@@ -2,7 +2,7 @@
  * @file sdnotify.cpp
  * @brief sd_notify client.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/sdnotify.hpp"
 

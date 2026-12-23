@@ -2,7 +2,7 @@
  * @file link_monitor.hpp
  * @brief Link liveness state machine; same rules as zl_link.c on the RPU.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * Down -> Handshake -> Up <-> Degraded -> Lost -> Handshake ...
  * Time is passed in (milliseconds on any monotonic clock); the class owns no timer.

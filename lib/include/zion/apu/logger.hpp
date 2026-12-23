@@ -2,7 +2,7 @@
  * @file logger.hpp
  * @brief Small thread-safe logger: text or JSON lines, stderr/file/syslog sinks.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * When stderr is the journal (JOURNAL_STREAM set) lines carry a "<N>" syslog priority
  * prefix so journald records the right severity without linking libsystemd.

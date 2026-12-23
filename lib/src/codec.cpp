@@ -2,7 +2,7 @@
  * @file codec.cpp
  * @brief FlatBuffers encode/decode.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/codec.hpp"
 

@@ -2,7 +2,7 @@
  * @file codec.hpp
  * @brief FlatBuffers encode/decode of zion-link envelopes (flatc object API).
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * decode() always runs the FlatBuffers verifier first; nothing reads a field of an
  * unverified buffer. Messages larger than kMaxWireBytes are rejected in both directions

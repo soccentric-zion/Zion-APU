@@ -2,7 +2,7 @@
  * @file transport.cpp
  * @brief Transport implementations.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/transport.hpp"
 

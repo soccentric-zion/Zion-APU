@@ -2,7 +2,7 @@
  * @file failover.hpp
  * @brief Heartbeat-driven firmware current/previous failover (runs on Linux, never on the R5).
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * A hung R5 cannot take part in its own recovery, so the deadline lives here.
  *

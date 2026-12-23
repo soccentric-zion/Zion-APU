@@ -2,7 +2,7 @@
  * @file config.hpp
  * @brief INI configuration for zion-apud with validation.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #ifndef ZION_APU_CONFIG_HPP
 #define ZION_APU_CONFIG_HPP

@@ -2,7 +2,7 @@
  * @file test_daemon.cpp
  * @brief Daemon integration tests: scripted fake RPU over a loopback transport, injected clock.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <gtest/gtest.h>
 #include <poll.h>

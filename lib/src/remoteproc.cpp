@@ -2,7 +2,7 @@
  * @file remoteproc.cpp
  * @brief remoteproc sysfs implementation.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/remoteproc.hpp"
 

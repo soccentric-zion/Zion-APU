@@ -2,7 +2,7 @@
  * @file daemon.cpp
  * @brief zion-apud core.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/daemon.hpp"
 

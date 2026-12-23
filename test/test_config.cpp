@@ -2,7 +2,7 @@
  * @file test_config.cpp
  * @brief Configuration parser and validation tests.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <gtest/gtest.h>
 

@@ -2,7 +2,7 @@
  * @file main.cpp
  * @brief zion-apud: APU-side daemon for the Zion RPMsg/FlatBuffers link.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <getopt.h>
 #include <signal.h>

@@ -2,7 +2,7 @@
  * @file test_link_monitor.cpp
  * @brief Link state machine tests (mirror of the RPU's zl_link tests).
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <gtest/gtest.h>
 

@@ -2,7 +2,7 @@
  * @file sdnotify.hpp
  * @brief Minimal sd_notify(3) client (no libsystemd dependency).
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #ifndef ZION_APU_SDNOTIFY_HPP
 #define ZION_APU_SDNOTIFY_HPP

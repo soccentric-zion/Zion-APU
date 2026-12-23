@@ -2,7 +2,7 @@
  * @file logger.cpp
  * @brief Logger implementation.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/logger.hpp"
 

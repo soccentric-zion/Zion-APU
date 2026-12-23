@@ -2,7 +2,7 @@
  * @file daemon.hpp
  * @brief zion-apud core: link handshake, bidirectional heartbeat, RPU control, failover.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * Single-threaded poll loop. run() blocks until request_stop(); step() runs one iteration
  * and is what the unit tests drive. request_stop()/request_reload() are async-signal-safe.

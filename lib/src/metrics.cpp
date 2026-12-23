@@ -2,7 +2,7 @@
  * @file metrics.cpp
  * @brief Metrics renderers.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/metrics.hpp"
 

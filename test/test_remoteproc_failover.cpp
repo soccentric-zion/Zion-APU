@@ -2,7 +2,7 @@
  * @file test_remoteproc_failover.cpp
  * @brief Remoteproc sysfs access and failover state machine tests.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <gtest/gtest.h>
 

@@ -2,7 +2,7 @@
  * @file link_monitor.cpp
  * @brief Link liveness state machine.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/link_monitor.hpp"
 

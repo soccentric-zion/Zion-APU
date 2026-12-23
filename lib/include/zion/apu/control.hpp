@@ -2,7 +2,7 @@
  * @file control.hpp
  * @brief Line-oriented control socket (Unix stream): "command args\n" -> one JSON line.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * Owned and polled by the daemon's loop (no threads). A command handler may answer
  * immediately or keep the client id and call respond() later (e.g. waiting for an RPU Ack).

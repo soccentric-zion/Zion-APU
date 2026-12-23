@@ -2,7 +2,7 @@
  * @file ctl.cpp
  * @brief zion-apuctl: command line client for zion-apud's control socket.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <getopt.h>
 #include <poll.h>

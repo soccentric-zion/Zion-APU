@@ -2,7 +2,7 @@
  * @file control.cpp
  * @brief Control socket server.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include "zion/apu/control.hpp"
 

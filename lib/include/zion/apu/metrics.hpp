@@ -2,7 +2,7 @@
  * @file metrics.hpp
  * @brief Counters/gauges with JSON and Prometheus text renderers.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #ifndef ZION_APU_METRICS_HPP
 #define ZION_APU_METRICS_HPP

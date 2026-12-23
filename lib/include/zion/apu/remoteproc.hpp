@@ -2,7 +2,7 @@
  * @file remoteproc.hpp
  * @brief Linux remoteproc sysfs control for the R5F core.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * The sysfs root is injectable so unit tests run against a temp directory. Lifecycle
  * mutation is only ever invoked when [remoteproc] manage = true.

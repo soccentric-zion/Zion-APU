@@ -2,7 +2,7 @@
  * @file test_misc.cpp
  * @brief Logger, metrics, sd_notify, transports and control server tests.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #include <gtest/gtest.h>
 #include <sys/socket.h>

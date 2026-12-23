@@ -2,7 +2,7 @@
  * @file transport.hpp
  * @brief Message transports: Linux rpmsg_char, Unix datagram simulator, in-memory loopback.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  *
  * All transports are message oriented (one send = one receive) and expose a pollable fd
  * so the daemon's epoll loop treats them uniformly.

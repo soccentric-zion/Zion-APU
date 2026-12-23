@@ -2,7 +2,7 @@
  * @file test_util.hpp
  * @brief Shared helpers for the zion-apu tests.
  * @author sandesh ghimire
- * @copyright (C) Soccentric LLC
+ * @copyright (C) SOCCENTRIC LLC
  */
 #ifndef ZION_APU_TEST_UTIL_HPP
 #define ZION_APU_TEST_UTIL_HPP
