@@ -729,6 +729,99 @@ TEST(DaemonFailover, FallsBackToPreviousImageWhenCurrentNeverHeartbeats)
     EXPECT_TRUE(has(h.ctl("metrics-json"), "\"failovers_total\":1"));
 }
 
+namespace
+{
+/** Transport with a scripted receive queue and an injectable receive error. */
+class QueueTransport final : public Transport
+{
+  public:
+    bool open(std::string&) override
+    {
+        open_ = true;
+        return true;
+    }
+    void close() noexcept override { open_ = false; }
+    bool is_open() const noexcept override { return open_; }
+    int fd() const noexcept override { return -1; }
+    int send(const std::uint8_t*, std::size_t) override { return open_ ? 0 : -ENOTCONN; }
+    int recv(std::uint8_t* buf, std::size_t cap) override
+    {
+        if (fail_recv)
+            return -EIO;
+        if (q.empty())
+            return 0;
+        auto m = std::move(q.front());
+        q.pop_front();
+        const std::size_t n = m.size() < cap ? m.size() : cap;
+        std::memcpy(buf, m.data(), n);
+        return static_cast<int>(n);
+    }
+    std::string describe() const override { return "queue"; }
+    void push(const Envelope& e)
+    {
+        auto b = encode(e);
+        q.emplace_back(b.begin(), b.end());
+    }
+    bool fail_recv = false;
+
+  private:
+    std::deque<std::vector<std::uint8_t>> q;
+    bool open_ = false;
+};
+} // namespace
+
+TEST(DaemonFailover, TransportCloseWhileRunningTriggersFailover)
+{
+    test::TempDir fw;
+    fw.write("cur.elf", "x");
+    auto rp = std::make_unique<DaemonRp>();
+    DaemonRp* rpp = rp.get();
+    auto tr = std::make_unique<QueueTransport>();
+    QueueTransport* trp = tr.get();
+    Logger log([] {
+        Logger::Options o;
+        o.level = LogLevel::Fatal;
+        return o;
+    }());
+    Config cfg;
+    cfg.control_enabled = false;
+    cfg.rproc_manage = true;
+    cfg.fw_dir = fw.path();
+    cfg.fw_current = "cur.elf";
+    cfg.fw_previous = "";
+    cfg.boot_deadline_ms = 5000;
+    cfg.settle_ms = 100;
+    std::uint64_t now = 10000;
+    Daemon::Deps deps;
+    deps.transport = std::move(tr);
+    deps.remoteproc = std::move(rp);
+    deps.clock_ms = [&] { return now; };
+    Daemon d(cfg, log, std::move(deps));
+    std::string err;
+    ASSERT_TRUE(d.start(err));
+    for (int i = 0; i < 6; ++i) {
+        now += 50;
+        d.step(0);
+    }
+    Envelope hello = make_envelope(1, 0);
+    link::HelloT h;
+    h.role = link::Role::Rpu;
+    h.proto_version = kProtoVersion;
+    h.boot_id = 7;
+    hello.payload.Set(std::move(h));
+    trp->push(hello);
+    trp->push(make_heartbeat(2, 0, 0, 0, S::Up, 0, 0));
+    d.step(0);
+    ASSERT_EQ(d.link().state(), S::Up);
+    ASSERT_NE(d.status_json().find("\"phase\":\"running\""), std::string::npos);
+    trp->fail_recv = true;
+    d.step(0);
+    EXPECT_EQ(d.link().state(), S::Down);
+    EXPECT_NE(d.status_json().find("\"phase\":\"settling\""), std::string::npos);
+    EXPECT_FALSE(rpp->log.empty()); // stop was requested for the running core
+    d.request_stop();
+}
+
 TEST(DaemonFailover, ControlCanRestartAndStopTheCore)
 {
     test::TempDir fw;

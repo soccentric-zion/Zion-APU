@@ -267,7 +267,7 @@ void Daemon::on_link_change(bool changed)
         if (failover_)
             failover_->on_link_up(now_ms());
     }
-    if (s == link::LinkState::Lost && failover_)
+    if ((s == link::LinkState::Lost || s == link::LinkState::Down) && failover_)
         failover_->on_link_lost(now_ms());
 }
 
