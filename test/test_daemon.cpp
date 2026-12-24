@@ -384,6 +384,37 @@ TEST(Daemon, PeerGoodbyeReturnsToHandshake)
     EXPECT_EQ(h.d->link().state(), S::Handshake);
 }
 
+TEST(Daemon, GoodbyeInHandshakeDoesNotTransientlyGoUp)
+{
+    Harness h([](Config& c) {
+        c.rpu_io_period_us = 500;
+        c.rpu_io_report_period_ms = 20;
+    });
+    h.rpu->auto_ack_hello = false; // the peer only says Goodbye
+    // Stay in Handshake (the peer has not sent anything yet).
+    EXPECT_EQ(h.d->link().state(), S::Handshake);
+    const auto before = h.d->link().transitions();
+    h.rpu->send(make_goodbye(1, 0, "reset"));
+    h.spin();
+    EXPECT_EQ(h.d->link().state(), S::Handshake);
+    EXPECT_EQ(h.d->link().transitions(), before);         // no Up transition
+    EXPECT_EQ(h.rpu->count(link::Payload::SetConfig), 0); // initial config only on Up
+}
+
+TEST(Daemon, GoodbyeInDegradedGoesStraightToHandshake)
+{
+    Harness h;
+    h.bring_up();
+    h.rpu->auto_ack_hello = false; // do not let the fake peer re-handshake automatically
+    h.advance(1100);               // one missed period -> Degraded
+    ASSERT_EQ(h.d->link().state(), S::Degraded);
+    const auto before = h.d->link().transitions();
+    h.rpu->send(make_goodbye(1, 0, "reset"));
+    h.spin();
+    EXPECT_EQ(h.d->link().state(), S::Handshake);
+    EXPECT_EQ(h.d->link().transitions(), before + 1u); // one transition, not Degraded->Up->Handshake
+}
+
 TEST(DaemonControl, PingVersionStatusMetrics)
 {
     Harness h;

@@ -306,6 +306,14 @@ void Daemon::pump_rx()
 void Daemon::on_message(const Envelope& env)
 {
     const std::uint64_t t = now_ms();
+    if (env.payload.type == link::Payload::Goodbye) {
+        // Goodbye is a liveness event, but it must not be fed through on_rx():
+        // from Handshake/Degraded that would briefly report Up (and trigger
+        // initial config/failover confirmation) before returning to Handshake.
+        ZLOG_INFO(log_, "rx Goodbye: %s", env.payload.AsGoodbye()->reason.c_str());
+        on_link_change(link_.on_goodbye(t));
+        return;
+    }
     on_link_change(link_.on_rx(t));
     switch (env.payload.type) {
     case link::Payload::Hello: {
@@ -340,10 +348,6 @@ void Daemon::on_message(const Envelope& env)
             ZLOG_ERROR(log_, "RPU rejected protocol version %u", kProtoVersion);
         break;
     }
-    case link::Payload::Goodbye:
-        ZLOG_INFO(log_, "rx Goodbye: %s", env.payload.AsGoodbye()->reason.c_str());
-        on_link_change(link_.on_goodbye(t));
-        break;
     case link::Payload::Heartbeat: {
         const auto* h = env.payload.AsHeartbeat();
         link_.note_seq(h->seq);

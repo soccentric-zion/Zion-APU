@@ -83,6 +83,8 @@ bool LinkMonitor::on_goodbye(std::uint64_t now_ms) noexcept
 {
     if (state_ == State::Down)
         return false;
+    ++rx_count_;
+    last_rx_ms_ = now_ms;
     have_seq_ = false;
     restart_window(now_ms);
     return set_state(State::Handshake);
