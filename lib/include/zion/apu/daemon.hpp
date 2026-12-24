@@ -113,7 +113,7 @@ class Daemon
     void send_heartbeat();
     void timers();
     void handle_command(ControlServer::ClientId id, const std::string& line);
-    void answer_pending(std::uint32_t msg_id, Pending::Kind kind, const std::string& json, bool ok = false);
+    bool answer_pending(std::uint32_t msg_id, Pending::Kind kind, const std::string& json, bool ok = false);
     void expire_pending();
     void do_reload();
     void push_initial_config();

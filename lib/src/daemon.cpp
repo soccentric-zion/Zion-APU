@@ -29,6 +29,9 @@ namespace
 
 constexpr std::uint32_t kCapabilities = 0; // the APU side advertises none yet
 constexpr std::uint32_t kPendingTimeoutMs = 2000;
+// zl_cfg_defaults() on the RPU: a value equal to these needs no initial SetConfig.
+constexpr std::uint32_t kRpuDefaultHeartbeatMs = 1000;
+constexpr std::uint32_t kRpuDefaultMissThreshold = 3;
 
 std::uint64_t mono_ms()
 {
@@ -270,11 +273,17 @@ void Daemon::on_link_change(bool changed)
 
 void Daemon::push_initial_config()
 {
-    if (cfg_.rpu_io_period_us == 0 && cfg_.rpu_io_report_period_ms == 0)
+    const bool link_cfg =
+        cfg_.heartbeat_period_ms != kRpuDefaultHeartbeatMs || cfg_.miss_threshold != kRpuDefaultMissThreshold;
+    const bool io_cfg = cfg_.rpu_io_period_us != 0 || cfg_.rpu_io_report_period_ms != 0;
+    if (!link_cfg && !io_cfg)
         return;
-    send(make_set_config(next_id(), now_ms() - start_ms_, 0, 0, cfg_.rpu_io_period_us,
+    send(make_set_config(next_id(), now_ms() - start_ms_,
+                         link_cfg ? static_cast<std::uint16_t>(cfg_.heartbeat_period_ms) : 0,
+                         link_cfg ? static_cast<std::uint8_t>(cfg_.miss_threshold) : 0, cfg_.rpu_io_period_us,
                          static_cast<std::uint16_t>(cfg_.rpu_io_report_period_ms)));
-    ZLOG_INFO(log_, "pushed initial RPU config (io_period_us=%u io_report_period_ms=%u)", cfg_.rpu_io_period_us,
+    ZLOG_INFO(log_, "pushed initial RPU config (hb=%u miss=%u io_period_us=%u io_report_period_ms=%u)",
+              link_cfg ? cfg_.heartbeat_period_ms : 0u, link_cfg ? cfg_.miss_threshold : 0u, cfg_.rpu_io_period_us,
               cfg_.rpu_io_report_period_ms);
 }
 
@@ -379,7 +388,14 @@ void Daemon::on_message(const Envelope& env)
         std::string j = std::string("{\"ok\":") + (a->result == link::Result::Ok ? "true" : "false") +
                         ",\"result\":\"" + link::EnumNameResult(a->result) + "\",\"detail\":\"" +
                         json_escape(a->detail) + "\"}";
-        answer_pending(a->ref_id, Pending::Kind::Ack, j, a->result == link::Result::Ok);
+        if (!answer_pending(a->ref_id, Pending::Kind::Ack, j, a->result == link::Result::Ok)) {
+            if (a->result == link::Result::Ok) {
+                ZLOG_DEBUG(log_, "rx Ack for unsolicited/expired msg_id=%u: Ok", a->ref_id);
+            } else {
+                ZLOG_WARN(log_, "RPU rejected request msg_id=%u: %s (%s)", a->ref_id, link::EnumNameResult(a->result),
+                          a->detail.c_str());
+            }
+        }
         break;
     }
     case link::Payload::Log: {
@@ -468,7 +484,7 @@ std::string Daemon::status_json() const
 
 // ---- control commands ---------------------------------------------------------------------
 
-void Daemon::answer_pending(std::uint32_t msg_id, Pending::Kind kind, const std::string& json, bool ok)
+bool Daemon::answer_pending(std::uint32_t msg_id, Pending::Kind kind, const std::string& json, bool ok)
 {
     for (auto it = pending_.begin(); it != pending_.end(); ++it) {
         if (it->msg_id == msg_id && it->kind == kind) {
@@ -477,9 +493,10 @@ void Daemon::answer_pending(std::uint32_t msg_id, Pending::Kind kind, const std:
             if (control_)
                 control_->respond(it->client, json);
             pending_.erase(it);
-            return;
+            return true;
         }
     }
+    return false;
 }
 
 void Daemon::expire_pending()
@@ -580,7 +597,13 @@ void Daemon::handle_command(ControlServer::ClientId id, const std::string& line)
         // keep our own liveness expectations in step with the RPU, but only once it accepted the change
         std::function<void()> on_ok;
         if (hb != 0 || miss != 0)
-            on_ok = [this, hb, miss] { link_.reconfigure(now_ms(), hb, miss); };
+            on_ok = [this, hb, miss] {
+                if (hb != 0)
+                    cfg_.heartbeat_period_ms = hb;
+                if (miss != 0)
+                    cfg_.miss_threshold = miss;
+                link_.reconfigure(now_ms(), hb, miss);
+            };
         pending_.push_back({id, mid, now_ms() + kPendingTimeoutMs, Pending::Kind::Ack, std::move(on_ok)});
         send(make_set_config(mid, up, static_cast<std::uint16_t>(hb), static_cast<std::uint8_t>(miss), io,
                              static_cast<std::uint16_t>(rpt)));

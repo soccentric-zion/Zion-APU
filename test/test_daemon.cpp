@@ -522,6 +522,52 @@ TEST(Daemon, PushesInitialRpuConfigWhenLinkComesUp)
     EXPECT_EQ(sc->payload.AsSetConfig()->io_report_period_ms, 20u);
 }
 
+TEST(Daemon, PushesHeartbeatConfigWhenNonDefault)
+{
+    Harness h([](Config& c) {
+        c.heartbeat_period_ms = 400;
+        c.miss_threshold = 4;
+    });
+    h.bring_up();
+    const auto* sc = h.rpu->last(link::Payload::SetConfig);
+    ASSERT_NE(sc, nullptr);
+    EXPECT_EQ(sc->payload.AsSetConfig()->heartbeat_period_ms, 400u);
+    EXPECT_EQ(sc->payload.AsSetConfig()->miss_threshold, 4u);
+    EXPECT_EQ(sc->payload.AsSetConfig()->io_period_us, 0u);
+    EXPECT_EQ(sc->payload.AsSetConfig()->io_report_period_ms, 0u);
+}
+
+TEST(Daemon, RemembersControlSetConfigAcrossReconnect)
+{
+    Harness h;
+    h.bring_up();
+    h.rpu->config_result = link::Result::Ok;
+    ASSERT_TRUE(has(h.ctl("set-config hb_ms=200 miss=4"), "\"result\":\"Ok\""));
+    EXPECT_EQ(h.d->link().period_ms(), 200u);
+    // Lose the link, then recover: the new timing must be pushed again.
+    h.rpu->auto_ack_hello = false;
+    h.advance(3000);
+    ASSERT_EQ(h.d->link().state(), S::Lost);
+    h.rpu->auto_ack_hello = true;
+    h.rpu->send_hello();
+    h.rpu->send_heartbeat();
+    h.spin();
+    ASSERT_EQ(h.d->link().state(), S::Up);
+    const auto* sc = h.rpu->last(link::Payload::SetConfig);
+    ASSERT_NE(sc, nullptr);
+    EXPECT_EQ(sc->payload.AsSetConfig()->heartbeat_period_ms, 200u);
+    EXPECT_EQ(sc->payload.AsSetConfig()->miss_threshold, 4u);
+}
+
+TEST(Daemon, LogsRejectedUnsolicitedConfigAck)
+{
+    Harness h([](Config& c) { c.rpu_io_period_us = 500; });
+    h.rpu->config_result = link::Result::BadArgument;
+    h.bring_up();
+    EXPECT_TRUE(h.logged("RPU rejected request"));
+    EXPECT_TRUE(h.logged("BadArgument"));
+}
+
 TEST(Daemon, ReloadAppliesLogLevelAndHeartbeat)
 {
     test::TempDir cfgdir;
