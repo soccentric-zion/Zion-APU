@@ -16,6 +16,9 @@ WatchdogSec=30
 NotifyAccess=main
 RuntimeDirectory=zion-apud
 RuntimeDirectoryMode=0750
+# The socket is 0660; give it to the default console group so `zion-apuctl`
+# works without sudo for the image's `zion` user.
+Group=zion
 TimeoutStopSec=10
 
 # Hardening: the daemon needs only the rpmsg device nodes, remoteproc sysfs and its own socket.
