@@ -71,6 +71,7 @@ class RpmsgTransport final : public Transport
     Options opt_;
     int ctrl_fd_ = -1;
     int fd_ = -1;
+    bool ept_created_ = false;
     std::string dev_path_;
 };
 

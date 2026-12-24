@@ -119,6 +119,7 @@ bool RpmsgTransport::open(std::string& err)
             close();
             return false;
         }
+        ept_created_ = true;
         // the device node is created asynchronously by udev/devtmpfs
         for (int i = 0; i < 50 && dev_path_.empty(); ++i) {
             dev_path_ = find_endpoint_device(opt_.sysfs_root, opt_.dev_root, opt_.endpoint_name);
@@ -143,16 +144,18 @@ bool RpmsgTransport::open(std::string& err)
 void RpmsgTransport::close() noexcept
 {
     if (fd_ >= 0) {
-        if (ctrl_fd_ >= 0) {
-            (void)::ioctl(fd_, kDestroyEpt); // remove the endpoint we created; ignore failure on teardown
-        }
         ::close(fd_);
         fd_ = -1;
     }
     if (ctrl_fd_ >= 0) {
+        if (ept_created_) {
+            // RPMSG_DESTROY_EPT_IOCTL is issued on /dev/rpmsg_ctrlN, not on the endpoint node.
+            (void)::ioctl(ctrl_fd_, kDestroyEpt); // best effort on teardown
+        }
         ::close(ctrl_fd_);
         ctrl_fd_ = -1;
     }
+    ept_created_ = false;
     dev_path_.clear();
 }
 
