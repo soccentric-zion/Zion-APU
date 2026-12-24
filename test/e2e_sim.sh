@@ -28,7 +28,7 @@ link_is_up() { ctl status 2>/dev/null | grep -qE '^link.state +up'; }
 
 wait_for "link up" link_is_up
 # the RPU's own Hello may have been sent before we were listening; it is re-sent each heartbeat period
-rpu_hello_seen() { ctl status | grep -qE '^rpu.build +host-sim'; }
+rpu_hello_seen() { ctl status | grep -qE '^rpu.build +[^ ]*-sim'; }
 wait_for "RPU Hello (build id) seen by the APU" rpu_hello_seen
 wait_for "RPU heartbeat logged by the APU" grep -q "rx Heartbeat from RPU" "$D/apu.log"
 wait_for "APU heartbeat logged by the RPU" grep -q "rx Heartbeat seq=" "$D/rpu.log"

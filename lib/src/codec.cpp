@@ -6,8 +6,26 @@
  */
 #include "zion/apu/codec.hpp"
 
+#include <cstdio>
+
+#ifndef ZION_APU_VERSION
+#define ZION_APU_VERSION "0.1.0"
+#endif
+
 namespace zion::apu
 {
+
+namespace
+{
+std::unique_ptr<link::Version> apu_fw_version()
+{
+    unsigned major = 0, minor = 0, patch = 0;
+    (void)std::sscanf(ZION_APU_VERSION, "%u.%u.%u", &major, &minor, &patch);
+    return std::make_unique<link::Version>(static_cast<std::uint8_t>(major & 0xFFu),
+                                           static_cast<std::uint8_t>(minor & 0xFFu),
+                                           static_cast<std::uint8_t>(patch & 0xFFu), 0);
+}
+} // namespace
 
 const char* to_string(DecodeError e) noexcept
 {
@@ -85,7 +103,7 @@ Envelope make_hello(std::uint32_t msg_id, std::uint64_t ts_ms, const std::string
     link::HelloT h;
     h.role = link::Role::Apu;
     h.proto_version = kProtoVersion;
-    h.fw_version = std::make_unique<link::Version>(0, 1, 0, 0);
+    h.fw_version = apu_fw_version();
     h.build = build;
     h.capabilities = capabilities;
     h.boot_id = boot_id;
