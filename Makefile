@@ -7,7 +7,7 @@ RPU_SIM ?= ../Zion-RPU/build/app/host/zion-rpu-sim
 COMPOSE := docker compose -f docker/compose.yaml
 CMAKE_FLAGS ?=
 
-.PHONY: help build test e2e sanitize coverage lint format format-check cppcheck tidy schema-sync \
+.PHONY: help build test e2e sanitize coverage lint format format-check cppcheck tidy schema-sync ipc-sync \
         aarch64 package clean docker-image docker-build docker-test docker-lint docker-aarch64 docker-shell
 
 help: ## show this help
@@ -55,6 +55,9 @@ tidy: build ## clang-tidy using the build's compile_commands.json
 
 schema-sync: ## verify schema/zion_link.fbs matches Zion-RPU's copy
 	./scripts/check-schema-sync.sh ../Zion-RPU/schema/zion_link.fbs
+
+ipc-sync: ## verify lib/include/zion/apu/zp_proto.h matches Zion-RPU's copy
+	./scripts/check-ipc-sync.sh ../Zion-RPU/lib/include/zion/rpu/zp_proto.h
 
 aarch64: ## cross-build for the Cortex-A53 (needs aarch64-linux-gnu-g++, see scripts/build-aarch64.sh)
 	./scripts/build-aarch64.sh

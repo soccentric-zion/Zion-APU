@@ -77,6 +77,19 @@ zion-apuctl status
 
 `--raw` prints the JSON reply instead of the human-readable form.
 
+## IPC benchmark CLI (`zion-ipc`)
+
+`zion-ipc` exercises all 12 APU <-> RPU communication methods (IPI, OCM, TCM, DDR, RPMsg,
+libmetal, PL BRAM/Mailbox/AXIS FIFO/AXI DMA) with a shared versioned CRC framing header and a
+control channel. It reports unavailable methods with the reason instead of skipping them. See
+[doc/ipc-benchmark.md](doc/ipc-benchmark.md).
+
+```bash
+zion-ipc list
+zion-ipc --method rpmsg --count 100 ping
+zion-ipc --output table all
+```
+
 ## Configuration
 
 `/etc/zion/zion-apud.conf` (INI). Every key has a default; see [etc/zion-apud.conf](etc/zion-apud.conf) for the full,
